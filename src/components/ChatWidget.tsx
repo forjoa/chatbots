@@ -17,6 +17,16 @@ function createId(): string {
 const CONNECTION_ERROR_MESSAGE =
   "⚠️ No se pudo conectar con el asistente. Comprueba que la variable OPENROUTER_API_KEY esté configurada en Vercel (Settings → Environment Variables).";
 
+const ERROR_MESSAGES_BY_CODE: Record<string, string> = {
+  auth: CONNECTION_ERROR_MESSAGE,
+  timeout: "⏳ El asistente está tardando más de lo normal en responder. ¿Puedes intentarlo de nuevo?",
+  rate_limited: "🚦 El asistente está saturado en este momento. Prueba de nuevo en unos segundos.",
+  upstream_down: "🔌 El servicio de IA no está disponible ahora mismo. Prueba de nuevo en un momento.",
+  network: "⚠️ No se pudo contactar con el servicio de IA. Comprueba tu conexión e inténtalo de nuevo.",
+};
+const DEFAULT_ERROR_MESSAGE =
+  "⚠️ Algo ha fallado al generar la respuesta. Inténtalo de nuevo en unos segundos.";
+
 export function ChatWidget({ demo }: ChatWidgetProps) {
   const [messages, setMessages] = useState<DisplayMessage[]>([
     { id: createId(), role: "assistant", content: demo.welcomeMessage },
@@ -52,18 +62,19 @@ export function ChatWidget({ demo }: ChatWidgetProps) {
       const data = await response.json();
 
       if (!response.ok || typeof data.reply !== "string") {
-        throw new Error(typeof data?.error === "string" ? data.error : "Error desconocido");
+        const code = typeof data?.code === "string" ? data.code : undefined;
+        throw new Error(code ?? "unknown");
       }
 
       setMessages((current) => [
         ...current,
         { id: createId(), role: "assistant", content: data.reply as string },
       ]);
-    } catch {
-      setMessages((current) => [
-        ...current,
-        { id: createId(), role: "assistant", content: CONNECTION_ERROR_MESSAGE },
-      ]);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : undefined;
+      const content =
+        (code && ERROR_MESSAGES_BY_CODE[code]) ?? DEFAULT_ERROR_MESSAGE;
+      setMessages((current) => [...current, { id: createId(), role: "assistant", content }]);
     } finally {
       setIsSending(false);
     }

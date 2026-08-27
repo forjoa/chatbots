@@ -39,6 +39,23 @@ Este repositorio ya está preparado para desplegarse en Vercel sin pasos de conf
 
 La clave nunca se expone al navegador: solo vive en el servidor de Vercel y se usa dentro de la API route `/api/chat`.
 
+## Resiliencia ante caídas o timeouts de OpenRouter
+
+`/api/chat` no depende ciegamente de un único modelo:
+
+- **Timeout de 12s por intento**: si el modelo tarda más de eso, se corta y se prueba el siguiente en vez de dejar al usuario esperando indefinidamente.
+- **Modelo de respaldo automático**: si el modelo principal (`openai/gpt-4o-mini`) falla por timeout, saturación (429) o error del proveedor (5xx), se reintenta automáticamente con un modelo de **otro proveedor** (`anthropic/claude-3-5-haiku` por defecto), para no depender de que un único proveedor esté disponible.
+- **Mensajes de error específicos** en el chat (saturado, caído, timeout...) en vez de un genérico, para que durante una demo en vivo quede claro que es un problema temporal del proveedor y no de la app.
+
+Ambos modelos son configurables desde Vercel **sin tocar código ni redeployar** (útil si no puedes usar una terminal): en **Settings → Environment Variables**, añade opcionalmente:
+
+- `OPENROUTER_MODEL` — modelo principal (por defecto `openai/gpt-4o-mini`)
+- `OPENROUTER_FALLBACK_MODEL` — modelo de respaldo (por defecto `anthropic/claude-3-5-haiku`)
+
+Cambiar cualquiera de las dos solo requiere guardar la variable y darle a **Redeploy** al último deployment.
+
+**Límite real**: esto protege frente a que un modelo puntual falle o esté saturado. Si **OpenRouter como plataforma** cayera por completo, ningún modelo respondería (todos pasan por su API) — para cubrir ese caso extremo haría falta una segunda API de un proveedor distinto (p. ej. OpenAI o Anthropic directamente, con su propia key), que queda fuera del alcance de esta demo.
+
 ## Desarrollo local (opcional)
 
 Si en algún momento se trabaja desde un entorno con terminal:
