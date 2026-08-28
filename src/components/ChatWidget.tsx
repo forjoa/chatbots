@@ -88,7 +88,7 @@ export function ChatWidget({ demo }: ChatWidgetProps) {
   }
 
   return (
-    <div className="flex h-[70vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm lg:h-full">
+    <div className="flex h-[55dvh] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm lg:h-full">
       {/* Header */}
       <div className="flex items-center gap-3 bg-emerald-700 px-4 py-3 text-white">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-lg font-semibold">
@@ -144,7 +144,7 @@ export function ChatWidget({ demo }: ChatWidgetProps) {
           type="button"
           onClick={() => void handleSend()}
           disabled={isSending || !input.trim()}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Enviar mensaje"
         >
           ➤
