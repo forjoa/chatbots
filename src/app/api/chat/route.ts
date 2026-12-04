@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDemoById } from "@/data/demos";
 import type { ChatMessage } from "@/data/types";
+import { clampMessage, clientKey, createRateLimiter, MAX_REPLY_TOKENS } from "@/lib/chat-guard";
 
 // This route always runs on the Node.js runtime, on the server, so
 // OPENROUTER_API_KEY is only ever read here and never sent to the client.
@@ -24,9 +25,12 @@ const FALLBACK_MODEL = process.env.OPENROUTER_FALLBACK_MODEL || "anthropic/claud
 
 // Failures worth retrying with the fallback model. Auth errors (401/403) are
 // about the API key, not the model, so retrying with another model won't help.
+// 20 messages per client every 10 minutes is plenty for trying a demo
+const limiter = createRateLimiter(20, 10 * 60_000);
+
 const RETRYABLE_STATUS = new Set([408, 409, 429, 500, 502, 503, 504]);
 
-type ErrorCode = "auth" | "timeout" | "rate_limited" | "upstream_down" | "bad_request" | "network";
+type ErrorCode = "auth" | "timeout" | "rate_limited" | "client_limit" | "upstream_down" | "bad_request" | "network";
 
 type AttemptFailure = {
   code: ErrorCode;
@@ -50,7 +54,8 @@ function sanitizeHistory(messages: unknown): ChatMessage[] {
         (message.role === "user" || message.role === "assistant") &&
         typeof message.content === "string"
     )
-    .slice(-MAX_HISTORY_MESSAGES);
+    .slice(-MAX_HISTORY_MESSAGES)
+    .map((message) => ({ role: message.role, content: clampMessage(message.content) }));
 }
 
 async function callModel(
@@ -76,6 +81,7 @@ async function callModel(
         model,
         messages: [{ role: "system", content: systemPrompt }, ...history],
         temperature: 0.6,
+        max_tokens: MAX_REPLY_TOKENS,
       }),
     });
   } catch (cause) {
@@ -135,6 +141,17 @@ export async function POST(request: Request) {
           "Falta configurar la variable de entorno OPENROUTER_API_KEY en Vercel (Settings → Environment Variables). Consulta el README para los pasos exactos.",
       },
       { status: 500 }
+    );
+  }
+
+  const retryAfter = limiter.hit(clientKey(request.headers));
+  if (retryAfter > 0) {
+    return NextResponse.json(
+      {
+        code: "client_limit",
+        error: `Has enviado muchos mensajes seguidos. Vuelve a intentarlo en ${Math.ceil(retryAfter / 60)} min.`,
+      },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } }
     );
   }
 

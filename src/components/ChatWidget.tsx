@@ -21,6 +21,7 @@ const ERROR_MESSAGES_BY_CODE: Record<string, string> = {
   auth: CONNECTION_ERROR_MESSAGE,
   timeout: "⏳ El asistente está tardando más de lo normal en responder. ¿Puedes intentarlo de nuevo?",
   rate_limited: "🚦 El asistente está saturado en este momento. Prueba de nuevo en unos segundos.",
+  client_limit: "🚦 Has enviado muchos mensajes seguidos en esta demo. Vuelve a intentarlo en unos minutos.",
   upstream_down: "🔌 El servicio de IA no está disponible ahora mismo. Prueba de nuevo en un momento.",
   network: "⚠️ No se pudo contactar con el servicio de IA. Comprueba tu conexión e inténtalo de nuevo.",
 };
